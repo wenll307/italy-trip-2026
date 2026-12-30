@@ -2,8 +2,9 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#173b32"><title>Italy Trip 2026 · 共享行程</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#20302b;background:#f6f5f0}*{box-sizing:border-box}body{margin:0}header{background:#173b32;color:white;padding:22px 18px 18px}header h1{margin:0;font-size:24px}header p{margin:6px 0 0;color:#d1e3db;font-size:13px}.wrap{max-width:850px;margin:auto;padding:16px 14px 90px}.panel,.item{background:#fff;border:1px solid #e4e6e0;border-radius:15px;padding:16px;margin:0 0 13px;box-shadow:0 2px 8px #152c2010}.muted{color:#63736d;font-size:13px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.spread{justify-content:space-between}.days{display:flex;gap:8px;overflow:auto;padding:3px 0 13px}.day{flex:0 0 auto;min-width:65px}.day.active{background:#173b32;color:#fff}button{border:1px solid #ccd6cf;background:#fff;color:#173b32;border-radius:10px;padding:10px 13px;font-weight:600;cursor:pointer}button.primary{background:#173b32;color:white;border-color:#173b32}button.danger{color:#a62c2c;border-color:#f0c5c5}button:disabled{opacity:.5;cursor:not-allowed}input,textarea,select{display:block;width:100%;padding:11px;border:1px solid #cbd3cd;border-radius:9px;background:#fff;font:inherit;margin:5px 0 12px}textarea{min-height:72px;resize:vertical}label{display:block;font-size:13px;font-weight:600}.expenseGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.expenseGrid>*{min-width:0}.tabs{display:flex;gap:8px;margin:12px 0}.tabs button{flex:1;min-width:0;padding:9px 5px;font-size:12px}.tabs button.active{background:#173b32;color:white}.splitrow{display:grid;grid-template-columns:85px 1fr;align-items:center;gap:8px}.splitrow input{margin:3px 0 9px}.stat{font-size:22px;font-weight:700}.warning{color:#a62c2c}.good{color:#206c4c}@media(max-width:500px){.expenseGrid{grid-template-columns:1fr}}h2{font-size:19px;margin:0 0 10px}h3{font-size:17px;margin:0 0 6px;overflow-wrap:anywhere}.time{font-weight:700;color:#27584a}.chip{background:#ecf4ef;border-radius:7px;padding:4px 7px;font-size:12px;color:#2c6251}.detail{white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0;font-size:14px;line-height:1.6}.detail b{color:#3c554a}#notice{white-space:pre-wrap;line-height:1.5}#notice.error{color:#a12a2a}#notice.ok{color:#266746}.hidden{display:none!important}.actions{margin-top:12px}.toolbar{margin:12px 0}.login{max-width:460px;margin:20px auto}.empty{text-align:center;padding:30px;color:#6a7970}a{color:#216d57}.small{font-size:12px}#editor{border:2px solid #8aafa0}hr{border:0;border-top:1px solid #e4e6e0;margin:15px 0}
+.settlement-pair{border:1px solid #dce6df;border-radius:10px;padding:12px;margin:9px 0;background:#fff}.settlement-pair.mine{border-left:4px solid #377963;background:#f6faf7}.settlement-transfer{font-size:16px;padding:8px 0;overflow-wrap:anywhere}.settlement-transfer strong{color:#173b32;font-variant-numeric:tabular-nums}.settlement-switch{margin:10px 0}.settlement-switch button{flex:1}.settlement-pair summary{cursor:pointer;color:#216d57;font-weight:600;font-size:13px;padding:8px 0}.settlement-detail{border-top:1px solid #dce6df;padding:9px 0;font-size:13px;overflow-wrap:anywhere}.settlement-pair .row{margin:5px 0}
 </style></head><body>
-<header><div style="max-width:850px;margin:auto"><h1>🇮🇹 Italy Trip 2026</h1><p>12月14–22日 · 三人共享行程与记账 · V3.3</p></div></header>
+<header><div style="max-width:850px;margin:auto"><h1>🇮🇹 Italy Trip 2026</h1><p>12月14–22日 · 三人共享行程与记账 · V3.4</p></div></header>
 <main class="wrap"><div id="notice" class="panel muted">正在初始化…</div>
 <section id="login" class="panel login hidden"><h2>旅行成员登录</h2><p class="muted">请使用在 Supabase 创建的 Email 和密码。此版本只允许已加入旅行的成员查看行程。</p><form id="loginForm"><label>Email<input id="email" type="email" autocomplete="username" required></label><label>密码<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit" id="loginBtn">登录</button></form><hr><button id="resetBtn" type="button">忘记密码？发送重设邮件</button><p class="muted small">重设邮件需要 Supabase Authentication → URL Configuration 正确设置 Site URL / Redirect URLs。</p></section>
 <section id="recovery" class="panel login hidden"><h2>设置新密码</h2><p class="muted">通过邮箱里的重设链接打开此页面后，在这里设置新密码。</p><form id="recoveryForm"><label>新密码（至少8位）<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></label><button class="primary" type="submit">保存新密码</button></form></section>
@@ -41,7 +42,7 @@ const can=!offlineMode&&(member?.role==='owner'||member?.role==='editor');$('add
 }
 function setBusy(v){busy=v;$('saveBtn').disabled=v;$('loginBtn').disabled=v;}
 async function init(){try{const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;await onSession(session);}catch(e){notice('初始化失败：'+errorText(e),'error');toggle('login',true);}}
-async function onSession(session){if(recovering)return;const seq=++loadSequence;if(session&&!navigator.onLine&&enterOffline(session))return;toggle('editor',false);if(!session){trip=null;member=null;items=[];members=[];expenses=[];splits=[];bookings=[];foodPlaces=[];foodFavorites=[];memberNames={};toggle('login',true);toggle('app',false);notice('请先登录。');return;}
+async function onSession(session){if(recovering)return;const seq=++loadSequence;if(session&&!navigator.onLine&&enterOffline(session))return;toggle('editor',false);if(!session){settlementStatus='idle';settlementMode='pair';renderSettlement();trip=null;member=null;items=[];members=[];expenses=[];splits=[];bookings=[];foodPlaces=[];foodFavorites=[];memberNames={};toggle('login',true);toggle('app',false);notice('请先登录。');return;}
 toggle('login',false);toggle('app',true);$('userEmail').textContent=session.user.email||'已登录';notice('正在从 Supabase 读取共享行程…');try{
 const {data:trips,error:te}=await supabase.from('trips').select('id,name,start_date,end_date').eq('name','Italy Trip 2026').eq('start_date','2026-12-14').eq('end_date','2026-12-22');if(te)throw te;if(seq!==loadSequence)return;if(!trips||trips.length!==1)throw new Error('找不到唯一的 Italy Trip 2026，或账号尚未被加入成员名单。');trip=trips[0];
 const {data:members,error:me}=await supabase.from('trip_members').select('role').eq('trip_id',trip.id).eq('user_id',session.user.id).single();if(me)throw me;member={...members,user_id:session.user.id};$('userRole').textContent=`旅行权限：${member.role}`;
@@ -202,15 +203,133 @@ const money=(c,n)=>`${c==='EUR'?'€':'S$'}${Number(n).toFixed(2)}`;
 const memberLabel=id=>{const i=members.findIndex(m=>m.user_id===id);return i<0?'未知成员':(memberNames[id]||`旅伴 ${i+1}`)};
 function memberOptions(){return members.map(m=>`<option value="${escapeHtml(m.user_id)}">${memberLabel(m.user_id)} (${escapeHtml(m.role)})</option>`).join('')}
 async function loadExpenseMembers(){const {data,error}=await supabase.from('trip_members').select('user_id,role').eq('trip_id',trip.id);if(error)throw error;members=(data||[]).sort((a,b)=>(a.role==='owner'?-1:1)-(b.role==='owner'?-1:1)||a.user_id.localeCompare(b.user_id));if(members.length!==3)notice(`提醒：成员名单当前有 ${members.length} 人，请确认三人设置。`,'error');$('ePayer').innerHTML=memberOptions();}
-function switchTab(tab){activeTab=tab;toggle('itineraryView',tab==='itinerary');toggle('expensesView',tab==='expenses');toggle('settingsView',tab==='settings');toggle('bookingsView',tab==='bookings');toggle('foodView',tab==='food');$('itineraryTab').classList.toggle('active',tab==='itinerary');$('expensesTab').classList.toggle('active',tab==='expenses');$('settingsTab').classList.toggle('active',tab==='settings');$('bookingsTab').classList.toggle('active',tab==='bookings');$('foodTab').classList.toggle('active',tab==='food');if(tab==='expenses'){loadBookings().then(()=>loadExpenses());}if(tab==='bookings'){loadExpenses().then(()=>loadBookings());}if(tab==='settings')renderSettings();if(tab==='food'){if(activeTab==='food'&&foodViewMode==='day')foodSelectedDay=selected;if(offlineMode)renderFood();else loadFood();}}
+function switchTab(tab){activeTab=tab;toggle('itineraryView',tab==='itinerary');toggle('expensesView',tab==='expenses');toggle('settingsView',tab==='settings');toggle('bookingsView',tab==='bookings');toggle('foodView',tab==='food');$('itineraryTab').classList.toggle('active',tab==='itinerary');$('expensesTab').classList.toggle('active',tab==='expenses');$('settingsTab').classList.toggle('active',tab==='settings');$('bookingsTab').classList.toggle('active',tab==='bookings');$('foodTab').classList.toggle('active',tab==='food');if(tab==='expenses'){settlementStatus='loading';renderSettlement();loadBookings().then(()=>loadExpenses());}if(tab==='bookings'){loadExpenses().then(()=>loadBookings());}if(tab==='settings')renderSettings();if(tab==='food'){if(activeTab==='food'&&foodViewMode==='day')foodSelectedDay=selected;if(offlineMode)renderFood();else loadFood();}}
 $('itineraryTab').onclick=()=>switchTab('itinerary');$('expensesTab').onclick=()=>switchTab('expenses');$('settingsTab').onclick=()=>switchTab('settings');$('bookingsTab').onclick=()=>switchTab('bookings');$('foodTab').onclick=()=>switchTab('food');
 async function loadFinanceSettings(){if(!trip)return;const [names,finance]=await Promise.all([supabase.from('trip_member_labels').select('user_id,display_name').eq('trip_id',trip.id),supabase.from('trip_finance_settings').select('default_eur_to_sgd').eq('trip_id',trip.id).maybeSingle()]);if(names.error)throw names.error;if(finance.error)throw finance.error;memberNames=Object.fromEntries((names.data||[]).map(x=>[x.user_id,x.display_name]));defaultRate=Number(finance.data?.default_eur_to_sgd)||1.50;renderSettings();$('ePayer').innerHTML=memberOptions();if(activeTab==='expenses')renderExpenses();}
 function renderSettings(){const owner=member?.role==='owner';$('nameSettings').innerHTML=members.map((m,i)=>`<label>成员 ${i+1}${m.role==='owner'?'（Owner）':''}<input data-name-id="${escapeHtml(m.user_id)}" maxlength="60" required value="${escapeHtml(memberNames[m.user_id]||`旅伴 ${i+1}`)}" ${owner?'':'disabled'}></label>`).join('');$('defaultRate').value=defaultRate;$('defaultRate').disabled=!owner;$('saveSettingsBtn').disabled=!owner;}
 $('settingsForm').addEventListener('submit',async e=>{e.preventDefault();if(member?.role!=='owner'||!trip)return;const rate=Number($('defaultRate').value);const fields=[...document.querySelectorAll('[data-name-id]')];const names=fields.map(x=>({user_id:x.dataset.nameId,display_name:x.value.trim()}));if(!Number.isFinite(rate)||rate<=0||names.some(n=>!n.display_name||n.display_name.length>60)||new Set(names.map(n=>n.display_name)).size!==names.length){notice('请填写三个不重复的成员名字和有效的正数汇率。','error');return;}const btn=$('saveSettingsBtn');btn.disabled=true;try{const r=await supabase.from('trip_member_labels').upsert(names.map(n=>({...n,trip_id:trip.id,updated_at:new Date().toISOString()})),{onConflict:'trip_id,user_id'});if(r.error)throw r.error;const f=await supabase.from('trip_finance_settings').upsert({trip_id:trip.id,default_eur_to_sgd:rate,updated_at:new Date().toISOString()},{onConflict:'trip_id'});if(f.error)throw f.error;await loadFinanceSettings();notice('名字和默认汇率已保存到 Supabase。','ok');}catch(err){notice('设置保存失败：'+errorText(err)+'；请刷新检查。','error');}finally{btn.disabled=false;}});
-async function loadExpenses(){if(!trip)return;try{const [er,sr]=await Promise.all([supabase.from('trip_expenses').select('*').eq('trip_id',trip.id).order('expense_date',{ascending:false}).order('created_at',{ascending:false}),supabase.from('trip_expense_splits').select('*').eq('trip_id',trip.id)]);if(er.error)throw er.error;if(sr.error)throw sr.error;expenses=er.data||[];splits=sr.data||[];renderExpenses();notice(`已读取 ${expenses.length} 笔共享消费。`,'ok');}catch(e){notice('读取记账失败：'+errorText(e),'error');}}
+async function loadExpenses(){if(!trip)return;const request=++settlementRequest,session=loadSequence,tripId=trip.id;settlementStatus='loading';renderSettlement();
+ try{const [er,sr]=await Promise.all([supabase.from('trip_expenses').select('*',{count:'exact'}).eq('trip_id',tripId).order('expense_date',{ascending:false}).order('created_at',{ascending:false}),supabase.from('trip_expense_splits').select('*',{count:'exact'}).eq('trip_id',tripId)]);if(request!==settlementRequest||session!==loadSequence||trip?.id!==tripId)return;if(er.error)throw er.error;if(sr.error)throw sr.error;if(er.count!==(er.data||[]).length||sr.count!==(sr.data||[]).length)throw Error('账本记录未完整读取，请勿结算');expenses=er.data||[];splits=sr.data||[];settlementStatus='ready';renderExpenses();notice(`已读取 ${expenses.length} 笔共享消费。`,'ok');}catch(e){if(request!==settlementRequest||session!==loadSequence||trip?.id!==tripId)return;settlementStatus='error';renderSettlement();notice('读取记账失败：'+errorText(e),'error');}}
 function splitFor(e){return splits.filter(s=>s.expense_id===e.id)}
-function settlementData(){const net=Object.fromEntries(members.map(m=>[m.user_id,0]));let invalid=0;for(const e of expenses){const rate=e.currency==='EUR'?Number(e.eur_to_sgd_rate):1;if(!Number.isFinite(rate)||rate<=0){invalid++;continue;}const ss=splitFor(e);if(ss.reduce((a,s)=>a+cents(s.share_amount),0)!==cents(e.amount)){invalid++;continue;}if(!(e.paid_by in net)){invalid++;continue;}net[e.paid_by]+=cents(e.amount)*rate;for(const s of ss){if(!(s.user_id in net)){invalid++;continue;}net[s.user_id]-=cents(s.share_amount)*rate;}}
-const debtors=Object.entries(net).filter(([,v])=>v<-.005).map(([id,v])=>({id,v:-v}));const creditors=Object.entries(net).filter(([,v])=>v>.005).map(([id,v])=>({id,v}));const transfers=[];let i=0,j=0;while(i<debtors.length&&j<creditors.length){const amount=Math.min(debtors[i].v,creditors[j].v);if(amount>.005)transfers.push({from:debtors[i].id,to:creditors[j].id,amount});debtors[i].v-=amount;creditors[j].v-=amount;if(debtors[i].v<.005)i++;if(creditors[j].v<.005)j++;}return {transfers,invalid};}
+// V3.4: all calculations use saved original-currency splits; no database writes.
+const settlementScale=1000000;
+let settlementMode='pair';
+let settlementStatus='idle';
+let settlementRequest=0;
+const settlementMoney=n=>money('SGD',n/100);
+const settlementName=id=>escapeHtml(memberLabel(id));
+
+function settlementData(memberRows=members,expenseRows=expenses,splitRows=splits){
+ const ids=memberRows.map(m=>m.user_id), idSet=new Set(ids);
+ const paid=Object.fromEntries(ids.map(id=>[id,0]));
+ const borne=Object.fromEntries(ids.map(id=>[id,0]));
+ const pairs=[];
+ const pairById=new Map();
+ for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
+  const p={a:ids[i],b:ids[j],ab:0,ba:0,details:[]};
+  pairs.push(p);pairById.set(JSON.stringify([p.a,p.b]),p);pairById.set(JSON.stringify([p.b,p.a]),p);
+ }
+ const errors=[],byExpense=new Map(),seen=new Set(),allIds=new Set(expenseRows.map(e=>e.id));
+ if(ids.length!==3||idSet.size!==3||ids.some(id=>!id))errors.push('成员名单并非三个不同的有效成员。');
+ for(const s of splitRows){
+  if(!allIds.has(s.expense_id)){errors.push('发现没有对应消费的分摊记录。');continue;}
+  if(!byExpense.has(s.expense_id))byExpense.set(s.expense_id,[]);
+  byExpense.get(s.expense_id).push(s);
+ }
+ function units(v,scale){
+  if(v===null||v===undefined||v===''||!Number.isFinite(Number(v))||Number(v)<0)return NaN;
+  const n=Number(v)*scale,rounded=Math.round(n);
+  return Number.isSafeInteger(rounded)&&Math.abs(n-rounded)<0.00001?rounded:NaN;
+ }
+ let total=0,valid=0;
+ for(const e of expenseRows){
+  const ss=byExpense.get(e.id)||[], amount=units(e.amount,100);
+  const rate=e.currency==='SGD'?settlementScale:e.currency==='EUR'?units(e.eur_to_sgd_rate,settlementScale):NaN;
+  const shares=ss.map(s=>({...s,original:units(s.share_amount,100)}));
+  const scaled=amount*rate;
+  const bad=seen.has(e.id)||!idSet.has(e.paid_by)||!Number.isSafeInteger(scaled)||!Number.isSafeInteger(total+scaled)||amount<=0||rate<=0||!shares.length||
+   new Set(shares.map(s=>s.user_id)).size!==shares.length||shares.some(s=>!idSet.has(s.user_id)||!Number.isSafeInteger(s.original))||
+   shares.reduce((a,s)=>a+s.original,0)!==amount;
+  seen.add(e.id);
+  if(bad){errors.push((e.expense_date||'')+' '+(e.title||'未命名消费')+'：付款人、金额、汇率或分摊不完整。');continue;}
+  total+=scaled;valid++;paid[e.paid_by]+=scaled;
+  for(const s of shares){
+   const v=s.original*rate;borne[s.user_id]+=v;
+   // The payer's own share is personal spending, not a debt.
+   if(!v||s.user_id===e.paid_by)continue;
+   const p=pairById.get(JSON.stringify([s.user_id,e.paid_by]));
+   if(!p)continue;
+   if(s.user_id===p.a)p.ab+=v;else p.ba+=v;
+   p.details.push({from:s.user_id,to:e.paid_by,date:e.expense_date,title:e.title,currency:e.currency,original:s.original,expenseAmount:amount,rate:rate/settlementScale,scaled:v});
+  }
+ }
+ // Round only AFTER offsetting each pair. Derive simplified transfers from these
+ // exact payable cent balances so both modes leave the same final balances.
+ const round=v=>Math.sign(v)*Math.round(Math.abs(v)/settlementScale);
+ const pairTransfers=[],net=Object.fromEntries(ids.map(id=>[id,0]));
+ for(const p of pairs){
+  const diff=round(p.ab-p.ba);
+  p.transfer=diff===0?null:{from:diff>0?p.a:p.b,to:diff>0?p.b:p.a,amount:Math.abs(diff)};
+  if(p.transfer){const t=p.transfer;pairTransfers.push(t);net[t.from]-=t.amount;net[t.to]+=t.amount;}
+ }
+ const debtors=ids.filter(id=>net[id]<0).map(id=>({id,v:-net[id]}));
+ const creditors=ids.filter(id=>net[id]>0).map(id=>({id,v:net[id]}));
+ const transfers=[];let i=0,j=0;
+ while(i<debtors.length&&j<creditors.length){
+  const amount=Math.min(debtors[i].v,creditors[j].v);
+  if(amount>0)transfers.push({from:debtors[i].id,to:creditors[j].id,amount});
+  debtors[i].v-=amount;creditors[j].v-=amount;
+  if(debtors[i].v===0)i++;if(creditors[j].v===0)j++;
+ }
+ return {pairs,pairTransfers,transfers,paid,borne,net,total,valid,errors,invalid:errors.length};
+}
+
+function renderSettlement(){
+ const el=$('settlement');
+ if(settlementStatus!=='ready'){
+  el.innerHTML='<h2>自动结算（SGD）</h2><p class="muted">'+(settlementStatus==='loading'?'正在读取最新消费及分摊…':settlementStatus==='error'?'账本未成功同步，暂不显示应付金额。请点击「更新账本」重试。':'请先同步账本。')+'</p>';
+  return;
+ }
+ const d=settlementData(), roundScaled=n=>settlementMoney(Math.round(n/settlementScale));
+ if(d.invalid){
+  el.innerHTML='<h2>自动结算（SGD）</h2><p class="warning">发现不完整或异常的记录。为避免错误转账，暂不显示结算金额。请先更新账本并检查以下记录。</p><ul>'+d.errors.map(s=>'<li>'+escapeHtml(s)+'</li>').join('')+'</ul>';
+  return;
+ }
+ const pairMode=settlementMode==='pair', rows=pairMode?d.pairTransfers:d.transfers;
+ const transferLine=t=>'<div class="row spread settlement-transfer"><b>'+settlementName(t.from)+' → '+settlementName(t.to)+'</b><strong>'+settlementMoney(t.amount)+'</strong></div>';
+ const pairCard=p=>{
+  const key=JSON.stringify([p.a,p.b]);
+  const isMine=p.a===member?.user_id||p.b===member?.user_id;
+  return '<div class="settlement-pair'+(isMine?' mine':'')+'">'+(p.transfer?transferLine(p.transfer):'<div class="row spread settlement-transfer"><b>'+settlementName(p.a)+' ↔ '+settlementName(p.b)+'</b><strong>无需转账 · S$0.00</strong></div>')+
+   '<details data-settlement-pair="'+escapeHtml(key)+'"><summary>查看欠款明细（'+p.details.length+' 条分摊）</summary>'+
+   '<div class="muted" style="margin:9px 0">'+settlementName(p.a)+' 原欠 '+settlementName(p.b)+'：'+roundScaled(p.ab)+'<br>'+settlementName(p.b)+' 原欠 '+settlementName(p.a)+'：'+roundScaled(p.ba)+'<br>双向抵消后：'+(p.transfer?settlementName(p.transfer.from)+' 付 '+settlementName(p.transfer.to)+' '+settlementMoney(p.transfer.amount):'无需转账')+'</div>'+
+   (p.details.length?p.details.map(x=>'<div class="settlement-detail"><b>'+escapeHtml(x.title||'未命名消费')+'</b><div class="muted small">'+escapeHtml(x.date||'')+' · '+settlementName(x.to)+' 付款 '+money(x.currency,x.expenseAmount/100)+'</div><div>'+settlementName(x.from)+' 承担 '+money(x.currency,x.original/100)+(x.currency==='EUR'?' × '+escapeHtml(x.rate):'')+'<br>'+settlementName(x.from)+' → '+settlementName(x.to)+' '+roundScaled(x.scaled)+'</div></div>').join(''):'<p class="muted small">没有相互代付的消费。</p>')+
+   '<p class="muted small">逐笔显示至分；先累计未四舍五入金额再双向抵消，个别显示金额相加可能相差 S$0.01。</p></details></div>';
+ };
+ const people=[...members].sort((a,b)=>Number(b.user_id===member?.user_id)-Number(a.user_id===member?.user_id));
+ const personal=people.map(m=>{
+  const id=m.user_id, outgoing=rows.filter(t=>t.from===id),incoming=rows.filter(t=>t.to===id);
+  const out=outgoing.reduce((a,t)=>a+t.amount,0),inc=incoming.reduce((a,t)=>a+t.amount,0);
+  return '<section class="settlement-pair'+(id===member?.user_id?' mine':'')+'"><h3>'+settlementName(id)+(id===member?.user_id?'（我）':'')+'</h3>'+
+   '<div class="row spread"><span>已付款</span><b>'+roundScaled(d.paid[id])+'</b></div><div class="row spread"><span>实际承担</span><b>'+roundScaled(d.borne[id])+'</b></div>'+
+   '<div class="row spread"><span>应付合计</span><b class="warning">'+settlementMoney(out)+'</b></div>'+
+   outgoing.map(t=>'<div class="muted small">付给 '+settlementName(t.to)+'：'+settlementMoney(t.amount)+'</div>').join('')+
+   '<div class="row spread"><span>应收合计</span><b class="good">'+settlementMoney(inc)+'</b></div>'+
+   incoming.map(t=>'<div class="muted small">向 '+settlementName(t.from)+' 收取：'+settlementMoney(t.amount)+'</div>').join('')+
+   '<div class="row spread"><span>净额</span><b>'+ (d.net[id]<0?'净付 ':d.net[id]>0?'净收 ':'')+settlementMoney(Math.abs(d.net[id]))+'</b></div></section>';
+ }).join('');
+ el.innerHTML='<h2>自动结算（SGD）</h2><p class="muted small">共 '+d.valid+' 笔已核对消费 · '+roundScaled(d.total)+'</p>'+
+  '<div class="row settlement-switch" aria-label="结算方式"><button type="button" data-settlement-mode="pair" aria-pressed="'+pairMode+'" class="'+(pairMode?'primary':'')+'">两两结算（默认）</button><button type="button" data-settlement-mode="simple" aria-pressed="'+(!pairMode)+'" class="'+(!pairMode?'primary':'')+'">简化结算</button></div>'+
+  '<p class="muted small">'+(pairMode?'每对成员独立抵消，保留你与每个人的真实代付关系。':'将所有成员的余额合并，尽量减少转账次数。')+' 两种方式只选一种付款，不能重复支付。</p>'+
+  (!expenses.length?'<p class="muted">还没有消费记录。</p>':pairMode?d.pairs.map(pairCard).join(''):rows.length?rows.map(transferLine).join(''):'<p>目前不需要转账。</p>')+
+  '<h3 style="margin-top:18px">个人结算 Summary</h3>'+personal+
+  '<p class="muted small">按原始分摊及每笔保存的汇率换算，不根据类别或备注自动重分配。两两抵消后取至分；简化结算采用同一组分币余额。已经实际转账的款项不会自动从这里扣除。</p>';
+}
+$('settlement').addEventListener('click',e=>{
+ const btn=e.target.closest('[data-settlement-mode]');
+ if(!btn)return;
+ settlementMode=btn.dataset.settlementMode==='simple'?'simple':'pair';renderSettlement();
+});
 function renderExpenses(){let eur=0,sgd=0;for(const e of expenses){if(e.currency==='EUR')eur+=cents(e.amount);else sgd+=cents(e.amount);} $('expenseStats').innerHTML=`<p><b>${expenses.length} 笔消费</b> · EUR ${money('EUR',eur/100)} · SGD ${money('SGD',sgd/100)}</p><p class="muted small">成员名称由 Owner 在「设置」中管理。结算以每笔消费保存的汇率换算。</p>`;
 const categoryTotals={};for(const e of expenses){const rate=e.currency==='EUR'?Number(e.eur_to_sgd_rate):1;if(!Number.isFinite(rate)||rate<=0)continue;const cat=e.category||'other';categoryTotals[cat]=(categoryTotals[cat]||0)+Number(e.amount)*rate;}
 $('categoryStats').innerHTML='<h3>📊 消费类别统计（SGD 估算）</h3>'+(Object.keys(categoryTotals).length?Object.entries(categoryTotals).sort((a,b)=>b[1]-a[1]).map(([cat,total])=>`<div class="row spread" style="margin:7px 0"><span>${escapeHtml(categoryLabels[cat]||cat)}</span><b>S$${total.toFixed(2)}</b></div>`).join(''):'<p class="muted">暂无消费记录</p>')+'<p class="muted small">按每笔保存的汇率换算；请客消费也计入旅行总消费。</p>';
@@ -222,7 +341,7 @@ $('categoryStats').innerHTML='<h3>📊 消费类别统计（SGD 估算）</h3>'+
  }
  const f=n=>'S$'+n.toFixed(2);
  $('personalStats').innerHTML='<h3>👥 三人个人消费统计（SGD）</h3>'+(members.length?'<div style="overflow-x:auto"><table style="width:100%;font-size:13px;text-align:left"><thead><tr><th>成员</th><th>个人承担</th><th>共同分摊</th><th>请客</th><th>总承担</th></tr></thead><tbody>'+members.map(m=>{const x=person[m.user_id];return '<tr><td>'+escapeHtml(memberLabel(m.user_id))+'</td><td>'+f(x.solo)+'</td><td>'+f(x.shared)+'</td><td>'+f(x.treat)+'</td><td><b>'+f(x.total)+'</b></td></tr>';}).join('')+'</tbody></table></div>':'<p class="muted">成员尚未加载</p>')+'<p class="muted small">按实际承担金额统计，代付不算付款人的个人花费；单人承担归入个人承担，两人或三人承担归入共同分摊。新记录的请客会单独识别。旧版未标记的请客可能显示在个人承担中。</p>'+(invalidPersonal?'<p class="warning">'+invalidPersonal+' 笔分摊或汇率异常，个人统计暂不完整。</p>':'');
- const {transfers,invalid}=settlementData();$('settlement').innerHTML=`<h2>自动结算（SGD）</h2>${invalid?`<p class="warning">有 ${invalid} 笔消费分摊或汇率不完整，结算暂不可靠，请检查。</p>`:''}${!expenses.length?'<p class="muted">还没有消费记录。</p>':transfers.length?transfers.map(t=>`<p><b>${memberLabel(t.from)}</b> → <b>${memberLabel(t.to)}</b>：S$${(t.amount/100).toFixed(2)}</p>`).join(''):'<p>目前没有需要互相偿还的金额。</p>'}<p class="muted small">根据每笔记录的 EUR→SGD 汇率换算；结算金额为估算值，最终支付以实际银行金额为准。</p>`;
+ renderSettlement();
 $('expenseList').innerHTML=expenses.length?expenses.map(e=>{const ss=splitFor(e);return `<article class="item"><div class="row spread"><b>${escapeHtml(e.expense_date)}</b><span class="chip">${escapeHtml(categoryLabels[e.category]||e.category)}</span></div><h3>${escapeHtml(e.title)}</h3><div class="stat">${money(e.currency,e.amount)}</div><p class="muted">付款：${memberLabel(e.paid_by)}${e.currency==='EUR'?` · 汇率 ${escapeHtml(e.eur_to_sgd_rate??'未填')}`:''}</p><div class="detail">分摊：${ss.map(s=>`${memberLabel(s.user_id)} ${money(e.currency,s.share_amount)}`).join(' · ')||'尚未分摊'}</div>${e.booking_id?showDetails('关联预订',bookings.find(b=>b.id===e.booking_id)?.title||'已删除的预订'):''}${showDetails('备注',e.note)}<div class="row actions"><button data-eedit="${e.id}">编辑</button><button class="danger" data-edelete="${e.id}">删除</button></div></article>`}).join(''):'<div class="panel empty">还没有消费，点击「记录消费」新增第一笔。</div>';
 }
 function selectedParticipants(){return [...document.querySelectorAll('[data-participant]')].filter(x=>x.checked).map(x=>x.dataset.participant)}
